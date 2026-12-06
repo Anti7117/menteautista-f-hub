@@ -420,7 +420,7 @@ function Roulette() {
       <footer className="lablec">
         <p>© 2026 Grand Royale · Csak virtuális zsetonokkal, valódi pénz nélkül.</p>
         <p className="vicc">
-          Ezt az oldalt 100%-ban kézzel írta egy ember. Semmi mesterséges intelligencia. Esküszöm.
+          Eskü nem ChatGPT csinálta xd Hanem egy autista 😉
           <br />
           <span>Bip-bup. 🤖</span>
         </p>

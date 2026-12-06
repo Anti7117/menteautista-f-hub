@@ -63,9 +63,7 @@
 
 body {
   margin: 0;
-  /* zöld posztó háttér az egész oldalon */
-  background: radial-gradient(ellipse at top, #14603d, #072c1b 70%);
-  background-attachment: fixed;
+  background-color: #161616;
 }
 
 h1,

@@ -1,7 +1,6 @@
 /* színek egy helyen, hogy könnyű legyen átírni */
 .rulett {
   --poszto: #0f5132;
-  --poszto-sotet: #0a3d26;
   --fa: #5b3a1e;
   --rez: #c9a24a;
   --krem: #f2ead3;
@@ -26,7 +25,7 @@
   flex-wrap: wrap;
   gap: 10px;
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(201, 162, 74, 0.4);
+  border-bottom: 1px solid #333;
 }
 
 .cim {
@@ -91,7 +90,7 @@
   height: 100%;
   border-radius: 50%;
   border: 8px solid var(--fa);
-  box-shadow: 0 0 0 2px var(--rez), 0 6px 20px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 2px var(--rez);
   box-sizing: border-box;
   position: relative;
   /* ez csinálja a pörgés animációt (4s mint a porgesIdo) */
@@ -281,7 +280,6 @@
   background-color: var(--poszto);
   border: 10px solid var(--fa);
   border-radius: 8px;
-  box-shadow: inset 0 0 30px var(--poszto-sotet);
 }
 
 .asztal.letiltva {
@@ -431,7 +429,7 @@
 .lablec {
   margin-top: 20px;
   padding-top: 10px;
-  border-top: 1px solid rgba(201, 162, 74, 0.25);
+  border-top: 1px solid #333;
   font-size: 12px;
   opacity: 0.5;
 }
