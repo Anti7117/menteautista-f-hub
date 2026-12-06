@@ -68,6 +68,11 @@ function szorzo(kulcs: string) {
   return 2; // piros, fekete, páros... 1x + a tét
 }
 
+// ezres tagolás, pl. 1000 -> "1 000"
+function szep(szam: number) {
+  return szam.toLocaleString("hu-HU");
+}
+
 // ezt írjuk ki ha a mező fölé viszed az egeret
 function kifizetesSzoveg(kulcs: string) {
   return "fizet " + (szorzo(kulcs) - 1) + ":1";
@@ -105,7 +110,7 @@ function Roulette() {
   const [kisorsolt, setKisorsolt] = useState<number | null>(null);
   const [porog, setPorog] = useState(false);
   const [forgatas, setForgatas] = useState(0);
-  const [uzenet, setUzenet] = useState("Válassz zsetont, kattints az asztalra, aztán pörgess!");
+  const [uzenet, setUzenet] = useState("Válassz zsetont, rakd le az asztalra, aztán pörgess.");
   const [uzenetTipus, setUzenetTipus] = useState("info"); // "info", "nyert" vagy "vesztett"
   const [elozmenyek, setElozmenyek] = useState<number[]>([]);
   // a korábbi tét-állapotok, ebből tudunk visszavonni
@@ -177,7 +182,7 @@ function Roulette() {
 
     setPorog(true);
     setKisorsolt(null);
-    info("Pörög... 🤞");
+    info("Pörög...");
 
     const vegsoSzam = sorsolas();
 
@@ -210,7 +215,7 @@ function Roulette() {
     const szoveg = "A szám: " + szam + " (" + szinMeghatarozas(szam) + "). ";
     const tiszta = nyeremeny - asztalonLevo;
     if (tiszta > 0) {
-      setUzenet(szoveg + "Nyertél " + tiszta + " zsetont! 🎉");
+      setUzenet(szoveg + "Nyertél " + tiszta + " zsetont!");
       setUzenetTipus("nyert");
     } else if (nyeremeny > 0) {
       setUzenet(szoveg + "Visszakaptál " + nyeremeny + " zsetont, de összesen " + -tiszta + " ment el.");
@@ -273,25 +278,20 @@ function Roulette() {
     kozepSzin = szinMeghatarozas(kisorsolt);
   }
 
+  const elfogyott = egyenleg === 0 && asztalonLevo === 0 && !porog;
+
   return (
     <div className="rulett">
       {/* fejléc */}
-      <div className="fejlec">
+      <header className="fejlec">
         <div className="cim">
-          <h2>♠ Grand Royale Kaszinó ♦</h2>
-          <p>Európai rulett</p>
+          <h1>Grand Royale</h1>
+          <span>Európai rulett</span>
         </div>
         <div className="egyenleg">
-          <div>
-            Egyenleg
-            <b>{egyenleg}</b>
-          </div>
-          <div>
-            Az asztalon
-            <b>{asztalonLevo}</b>
-          </div>
+          Egyenleg <b>{szep(egyenleg)}</b>
         </div>
-      </div>
+      </header>
 
       <div className="jatekter">
         {/* bal oldal: kerék, üzenet, előzmények */}
@@ -311,25 +311,21 @@ function Roulette() {
               ))}
             </div>
 
-            <div className={"kozep " + kozepSzin}>{kisorsolt === null ? "?" : kisorsolt}</div>
+            <div className={"kozep " + kozepSzin}>{kisorsolt === null ? "" : kisorsolt}</div>
           </div>
 
-          <p className={"uzenet " + uzenetTipus}>{uzenet}</p>
-
-          {egyenleg === 0 && asztalonLevo === 0 && !porog && (
-            <div className="vege">
-              <p>Elfogyott a zsetonod 😢</p>
-              <button className="porgetes" onClick={ujrakezdes}>
-                Újrakezdés
-              </button>
-            </div>
+          <p className={"uzenet " + uzenetTipus}>{elfogyott ? "Elfogyott a zsetonod." : uzenet}</p>
+          {elfogyott && (
+            <button className="porgetes" onClick={ujrakezdes}>
+              Újrakezdés
+            </button>
           )}
 
-          <h3>Előző számok</h3>
           <div className="elozmenyek">
-            {elozmenyek.length === 0 && <p className="tipp">Még nem volt pörgetés.</p>}
+            <span className="felirat">Utolsó számok</span>
+            {elozmenyek.length === 0 && <span className="felirat">–</span>}
             {elozmenyek.map((szam, index) => (
-              <span key={index} className={szinMeghatarozas(szam)}>
+              <span key={index} className={"elozo " + szinMeghatarozas(szam)}>
                 {szam}
               </span>
             ))}
@@ -338,31 +334,30 @@ function Roulette() {
 
         {/* jobb oldal: zsetonok, asztal, gombok */}
         <div className="jobb-oldal">
-          <h3>
-            <span className="lepes">1</span> Válassz zsetont
-          </h3>
-          <div className="zseton-valaszto">
-            {zsetonok.map((ertek) => (
-              <div
-                key={ertek}
-                className={
-                  "zseton zseton-" +
-                  ertek +
-                  (valasztottZseton === ertek ? " kivalasztott" : "") +
-                  (ertek > egyenleg ? " nincs-ra-penz" : "")
-                }
-                onClick={() => setValasztottZseton(ertek)}
-                title={ertek + " zseton"}
-              >
-                {ertek}
-              </div>
-            ))}
+          <div className="zseton-sor">
+            <div className="zseton-valaszto">
+              {zsetonok.map((ertek) => (
+                <div
+                  key={ertek}
+                  className={
+                    "zseton zseton-" +
+                    ertek +
+                    (valasztottZseton === ertek ? " kivalasztott" : "") +
+                    (ertek > egyenleg ? " nincs-ra-penz" : "")
+                  }
+                  onClick={() => setValasztottZseton(ertek)}
+                  title={ertek + " zseton"}
+                >
+                  {ertek}
+                </div>
+              ))}
+            </div>
+            <p className="tipp">
+              Bal klikk: tét rakása
+              <br />
+              Jobb klikk: levétel
+            </p>
           </div>
-
-          <h3>
-            <span className="lepes">2</span> Rakd le az asztalra
-          </h3>
-          <p className="tipp">Kattints egy mezőre a tét rakásához • Jobb klikk: tét levétele a mezőről</p>
 
           <div className="asztal-doboz">
             <div className={"asztal" + (porog ? " letiltva" : "")}>
@@ -375,51 +370,45 @@ function Roulette() {
               {mezo("o1", "2:1", "kulso", { gridColumn: 14, gridRow: 3 })}
 
               {/* tucatok */}
-              {mezo("t1", "1-12", "kulso", { gridColumn: "2 / 6", gridRow: 4 })}
-              {mezo("t2", "13-24", "kulso", { gridColumn: "6 / 10", gridRow: 4 })}
-              {mezo("t3", "25-36", "kulso", { gridColumn: "10 / 14", gridRow: 4 })}
+              {mezo("t1", "1–12", "kulso", { gridColumn: "2 / 6", gridRow: 4 })}
+              {mezo("t2", "13–24", "kulso", { gridColumn: "6 / 10", gridRow: 4 })}
+              {mezo("t3", "25–36", "kulso", { gridColumn: "10 / 14", gridRow: 4 })}
 
               {/* egyszerű esélyek */}
-              {mezo("kicsi", "1-18", "kulso", { gridColumn: "2 / 4", gridRow: 5 })}
+              {mezo("kicsi", "1–18", "kulso", { gridColumn: "2 / 4", gridRow: 5 })}
               {mezo("paros", "Páros", "kulso", { gridColumn: "4 / 6", gridRow: 5 })}
-              {mezo("piros", "Piros", "piros", { gridColumn: "6 / 8", gridRow: 5 })}
-              {mezo("fekete", "Fekete", "fekete", { gridColumn: "8 / 10", gridRow: 5 })}
+              {mezo("piros", "Piros", "kulso rombusz rombusz-piros", { gridColumn: "6 / 8", gridRow: 5 })}
+              {mezo("fekete", "Fekete", "kulso rombusz rombusz-fekete", { gridColumn: "8 / 10", gridRow: 5 })}
               {mezo("paratlan", "Páratlan", "kulso", { gridColumn: "10 / 12", gridRow: 5 })}
-              {mezo("nagy", "19-36", "kulso", { gridColumn: "12 / 14", gridRow: 5 })}
+              {mezo("nagy", "19–36", "kulso", { gridColumn: "12 / 14", gridRow: 5 })}
             </div>
           </div>
 
-          <div className="gombok">
+          {/* gombok + pörgetés egy sorban, hogy ne kelljen görgetni */}
+          <div className="vezerlok">
             <button onClick={visszavonas} disabled={porog || tortenet.length === 0}>
-              ↶ Visszavonás
+              Visszavonás
             </button>
             <button onClick={tetekTorlese} disabled={porog || asztalonLevo === 0}>
-              ✕ Tétek törlése
+              Törlés
             </button>
             <button onClick={ujraUgyanaz} disabled={porog || osszeg(elozoTetek) === 0}>
-              ⟳ Előző tétek újra
+              Ismétlés
+            </button>
+            <span className="tet-osszeg">
+              Tét: <b>{szep(asztalonLevo)}</b>
+            </span>
+            <button className="porgetes" onClick={porgetes} disabled={porog || asztalonLevo === 0}>
+              {porog ? "Pörög..." : "Pörgetés"}
             </button>
           </div>
-
-          <h3>
-            <span className="lepes">3</span> Pörgess!
-          </h3>
-          <button className="porgetes" onClick={porgetes} disabled={porog || asztalonLevo === 0}>
-            {porog ? "Pörög..." : "Pörgetés! (" + asztalonLevo + " zseton)"}
-          </button>
 
           <details className="szabalyok">
             <summary>Szabályok és kifizetések</summary>
             <ul>
-              <li>
-                <b>Egy szám</b> (0-36): 35:1
-              </li>
-              <li>
-                <b>Tucat</b> (1-12, 13-24, 25-36) vagy <b>oszlop</b> (2:1): 2:1
-              </li>
-              <li>
-                <b>Piros / Fekete, Páros / Páratlan, 1-18 / 19-36</b>: 1:1
-              </li>
+              <li>Egy szám (0–36): 35:1</li>
+              <li>Tucat (1–12, 13–24, 25–36) vagy oszlop (2:1): 2:1</li>
+              <li>Piros / fekete, páros / páratlan, 1–18 / 19–36: 1:1</li>
               <li>Ha 0 jön ki, csak a 0-ra tett fogadás nyer.</li>
               <li>Nyeréskor a tétet is visszakapod.</li>
             </ul>
@@ -429,7 +418,7 @@ function Roulette() {
 
       {/* lábléc */}
       <footer className="lablec">
-        <p>© 2026 Grand Royale Kaszinó • Csak virtuális zsetonokkal, valódi pénz nélkül.</p>
+        <p>© 2026 Grand Royale · Csak virtuális zsetonokkal, valódi pénz nélkül.</p>
         <p className="vicc">
           Ezt az oldalt 100%-ban kézzel írta egy ember. Semmi mesterséges intelligencia. Esküszöm.
           <br />
