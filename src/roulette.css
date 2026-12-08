@@ -7,7 +7,7 @@
   --piros: #b3261e;
   --fekete: #1b1b1b;
 
-  max-width: 1040px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 14px 20px 10px;
   box-sizing: border-box;
@@ -69,19 +69,19 @@
 }
 
 .bal-oldal {
-  flex: 0 1 300px;
+  flex: 0 1 360px;
 }
 
 .jobb-oldal {
-  flex: 1 1 620px;
+  flex: 1 1 760px;
   min-width: 0;
 }
 
 /* a kerék */
 .kerek-doboz {
   position: relative;
-  width: 300px;
-  height: 300px;
+  width: 360px;
+  height: 360px;
   margin: 0 auto;
 }
 
@@ -102,9 +102,69 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: bold;
   color: white;
+}
+
+/* az aranyszám a keréken is arany */
+.kerek-szam.arany {
+  color: var(--rez);
+  font-size: 16px;
+}
+
+/* belső gyűrű: elválasztja a számokat a rekeszektől */
+.kerek::before {
+  content: "";
+  position: absolute;
+  inset: 38px;
+  border-radius: 50%;
+  border: 2px solid var(--rez);
+}
+
+/* a kerék fa közepe */
+.agy {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  border-radius: 50%;
+  border: 3px solid var(--rez);
+  box-sizing: border-box;
+  background: radial-gradient(circle, #7a5230, #4a2e16);
+}
+
+/* sárgaréz kereszt a közepén */
+.kereszt {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120px;
+  height: 8px;
+  margin: -4px 0 0 -60px;
+  border-radius: 4px;
+  background-color: var(--rez);
+}
+
+.kereszt.keresztbe {
+  transform: rotate(90deg);
+}
+
+/* a kereszt közepén egy gomb */
+.agy::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background-color: #dbb65c;
+  border: 2px solid #8a6d2c;
+  box-sizing: border-box;
 }
 
 /* a háromszög a kerék tetején */
@@ -127,16 +187,17 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 160px;
-  height: 160px;
+  width: 110px;
+  height: 110px;
   border-radius: 50%;
   border: 3px solid var(--rez);
-  background-color: var(--fa);
   font-family: "Times New Roman", Times, serif;
-  font-size: 56px;
+  font-size: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
+  z-index: 4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
 }
 
 .uzenet {
@@ -199,6 +260,16 @@
   font-weight: bold;
 }
 
+.rulett .porgetes:disabled {
+  background-color: #2b2b2b;
+  color: #777;
+  opacity: 1;
+}
+
+.rulett .porgetes:disabled kbd {
+  border-color: #555;
+}
+
 .rulett .porgetes:hover:not(:disabled) {
   background-color: #dbb65c;
 }
@@ -218,7 +289,8 @@
 }
 
 /* igazi zseton kinézet: csíkos szél, közepén szín */
-.zseton {
+.zseton,
+.zseton-a-mezon {
   --szin: #888;
   width: 46px;
   height: 46px;
@@ -272,8 +344,8 @@
 
 .asztal {
   display: grid;
-  grid-template-columns: 44px repeat(12, 44px) 48px;
-  grid-template-rows: repeat(3, 46px) 38px 38px;
+  grid-template-columns: 52px repeat(12, 52px) 56px;
+  grid-template-rows: repeat(3, 54px) 42px 42px;
   width: max-content;
   margin: 0 auto;
   padding: 14px;
@@ -305,7 +377,23 @@
 }
 
 .mezo.zold {
-  border-radius: 22px 0 0 22px;
+  border-radius: 26px 0 0 26px;
+}
+
+/* az aranyszám mezője */
+.mezo.arany {
+  box-shadow: inset 0 0 0 3px var(--rez);
+}
+
+.mezo.arany::before {
+  content: "×2";
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: bold;
+  color: var(--rez);
 }
 
 .mezo.kulso {
@@ -337,31 +425,29 @@
 /* a kisorsolt szám kiemelése az asztalon */
 .mezo.nyertes {
   box-shadow: inset 0 0 0 3px var(--krem);
+  animation: kiemeles 0.5s ease-in-out 3;
 }
 
-/* a mezőre rakott zseton */
+@keyframes kiemeles {
+  50% {
+    box-shadow: inset 0 0 0 3px var(--rez), 0 0 12px var(--rez);
+  }
+}
+
+/* a mezőre rakott zseton (kisebb, középen) */
 .zseton-a-mezon {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  min-width: 26px;
-  height: 26px;
-  padding: 0 3px;
-  box-sizing: border-box;
-  border-radius: 13px;
-  border: 3px dotted white;
-  background-color: #c9a24a;
-  color: #1d1406;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 11px;
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  font-size: 10px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+  cursor: inherit;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
 }
 
 /* gombok az asztal alatt */
@@ -450,4 +536,118 @@
 
 .lablec .vicc:hover span {
   opacity: 1;
+}
+
+/* fejléc jobb oldala: hang gomb + egyenleg */
+.fejlec-jobb {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+
+.egyenleg {
+  position: relative;
+}
+
+/* nyereménynél felúszik az egyenleg mellől */
+.plusz {
+  position: absolute;
+  right: 0;
+  top: -4px;
+  color: var(--rez);
+  font-family: "Times New Roman", Times, serif;
+  font-size: 22px;
+  font-weight: bold;
+  pointer-events: none;
+  animation: feluszas 1.8s ease-out forwards;
+}
+
+@keyframes feluszas {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+
+/* a golyó */
+.golyo-palya {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: transform 4s cubic-bezier(0.15, 0.6, 0.3, 1);
+}
+
+.golyo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #b5b5b5);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  transform: translateY(-176px); /* kint a peremen */
+}
+
+/* 3 mp után beesik a rekeszbe (visszafelé nincs animáció, csak felugrik) */
+.golyo.lent {
+  transform: translateY(-113px);
+  transition: transform 0.6s cubic-bezier(0.5, 0, 0.6, 1.5) 3s;
+}
+
+/* a pörgetés gombon a szóköz jelzés */
+.porgetes kbd {
+  margin-left: 10px;
+  padding: 1px 6px;
+  border: 1px solid rgba(29, 20, 6, 0.4);
+  border-radius: 3px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: normal;
+  vertical-align: middle;
+}
+
+/* konfetti */
+.konfetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.konfetti span {
+  position: absolute;
+  top: -20px;
+  width: 8px;
+  height: 14px;
+  animation-name: hullas;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes hullas {
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+
+/* aranyszám infó az asztal alatt */
+.arany-info {
+  margin: 10px 0 0;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.arany-info b {
+  color: var(--rez);
 }

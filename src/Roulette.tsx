@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./roulette.css";
 
 // a számok sorrendje a keréken (európai rulett)
@@ -90,19 +90,59 @@ function osszeg(tetek: Record<string, number>) {
 // a kerék hátterét egy conic-gradient-ből rakjuk össze, minden szám egy szelet
 let kerekHatter = "conic-gradient(from -" + szelet / 2 + "deg";
 for (let i = 0; i < kerekSzamok.length; i++) {
-  let szin = "#222";
+  let szin = "#1b1b1b";
   if (szinMeghatarozas(kerekSzamok[i]) === "piros") {
-    szin = "#c0392b";
+    szin = "#b3261e";
   }
   if (szinMeghatarozas(kerekSzamok[i]) === "zold") {
-    szin = "green";
+    szin = "#12784a";
   }
-  kerekHatter += ", " + szin + " " + i * szelet + "deg " + (i + 1) * szelet + "deg";
+  const eleje = i * szelet;
+  const vege = (i + 1) * szelet;
+  // minden rekesz után egy vékony sárgaréz vonal
+  kerekHatter += ", " + szin + " " + eleje + "deg " + (vege - 0.5) + "deg";
+  kerekHatter += ", #c9a24a " + (vege - 0.5) + "deg " + vege + "deg";
 }
 kerekHatter += ")";
 
+// melyik színű zsetonnal jelenjen meg egy tét az asztalon (a legnagyobb ami belefér)
+function zsetonSzin(ertek: number) {
+  let szin = zsetonok[0];
+  for (const z of zsetonok) {
+    if (ertek >= z) {
+      szin = z;
+    }
+  }
+  return szin;
+}
+
+// konfetti darabkák (egyszer sorsoljuk ki a helyüket, utána mindig ugyanazok)
+const konfettiSzinek = ["#c9a24a", "#b3261e", "#f2ead3", "#12784a"];
+const konfettik: { bal: number; kesleltetes: number; ido: number; szin: string }[] = [];
+for (let i = 0; i < 60; i++) {
+  konfettik.push({
+    bal: Math.random() * 100,
+    kesleltetes: Math.random() * 0.8,
+    ido: 1.8 + Math.random() * 1.2,
+    szin: konfettiSzinek[i % konfettiSzinek.length],
+  });
+}
+
+// elmentett egyenleg betöltése (ha frissíted az oldalt, megmarad)
+function egyenlegBetoltese() {
+  try {
+    const mentett = localStorage.getItem("rulett-egyenleg");
+    if (mentett !== null && !isNaN(Number(mentett))) {
+      return Number(mentett);
+    }
+  } catch {
+    // ha nem elérhető a localStorage, marad az alap
+  }
+  return 1000;
+}
+
 function Roulette() {
-  const [egyenleg, setEgyenleg] = useState(1000);
+  const [egyenleg, setEgyenleg] = useState(egyenlegBetoltese);
   const [valasztottZseton, setValasztottZseton] = useState(10);
   // az asztalon lévő tétek, pl. { piros: 20, s17: 5 }
   const [tetek, setTetek] = useState<Record<string, number>>({});
@@ -115,8 +155,24 @@ function Roulette() {
   const [elozmenyek, setElozmenyek] = useState<number[]>([]);
   // a korábbi tét-állapotok, ebből tudunk visszavonni
   const [tortenet, setTortenet] = useState<Record<string, number>[]>([]);
+  const [golyoSzog, setGolyoSzog] = useState(0); // a golyó forgatása (fok)
+  const [golyoLent, setGolyoLent] = useState(true); // a golyó beesett-e a rekeszbe
+  const [plusz, setPlusz] = useState({ ertek: 0, id: 0 }); // a felúszó "+X" felirat
+  const [unnepel, setUnnepel] = useState(false); // konfetti
+  // aranyszám: ha ez jön ki, minden nyerő tét duplán fizet. Minden kör után új sorsolódik.
+  const [aranyszam, setAranyszam] = useState(sorsolas);
 
   const asztalonLevo = osszeg(tetek);
+
+  // egyenleg mentése (pörgés közben a tét már nem jár vissza, ha frissítesz)
+  useEffect(() => {
+    try {
+      localStorage.setItem("rulett-egyenleg", String(porog ? egyenleg : egyenleg + asztalonLevo));
+    } catch {
+      // nem baj ha nem sikerül
+    }
+  }, [egyenleg, asztalonLevo, porog]);
+
 
   // sima üzenet kiírása (nem nyert / vesztett)
   function info(szoveg: string) {
@@ -175,6 +231,7 @@ function Roulette() {
   }
 
   function porgetes() {
+    if (porog) return;
     if (asztalonLevo === 0) {
       info("Előbb rakj tétet az asztalra!");
       return;
@@ -191,6 +248,12 @@ function Roulette() {
     const celSzog = 360 - hanyadik * szelet;
     const egeszKorok = forgatas - (forgatas % 360); // lekerekítjük egész körre
     setForgatas(egeszKorok + 5 * 360 + celSzog); // + 5 teljes kör hogy látványos legyen
+
+    // a golyó a másik irányba pörög, és a végén pont a mutatónál áll meg
+    setGolyoSzog(golyoSzog - 8 * 360);
+    setGolyoLent(false); // felugrik a külső pályára
+    setTimeout(() => setGolyoLent(true), 50); // a CSS késleltetve ejti be
+    setUnnepel(false);
 
     // megvárjuk amíg a kerék megáll, utána kiértékelünk
     setTimeout(() => {
@@ -209,12 +272,39 @@ function Roulette() {
       }
     }
 
+    // aranyszám: dupla nyeremény
+    const aranyTalalat = szam === aranyszam && nyeremeny > 0;
+    if (aranyTalalat) {
+      nyeremeny = nyeremeny * 2;
+    }
+
     // itt azért kell az (e => ...), mert az egyenleg közben már változhatott
     setEgyenleg((e) => e + nyeremeny);
 
-    const szoveg = "A szám: " + szam + " (" + szinMeghatarozas(szam) + "). ";
+    let szoveg = "A szám: " + szam + " (" + szinMeghatarozas(szam) + "). ";
+    if (aranyTalalat) {
+      szoveg += "Aranyszám, dupla nyeremény! ";
+    }
     const tiszta = nyeremeny - asztalonLevo;
-    if (tiszta > 0) {
+
+    // telitalálat = egy számra tett tét nyert
+    let telitalalat = false;
+    for (const kulcs in tetek) {
+      if (kulcs.startsWith("s") && nyertE(kulcs, szam)) {
+        telitalalat = true;
+      }
+    }
+
+    if (nyeremeny > 0) {
+      setPlusz({ ertek: nyeremeny, id: plusz.id + 1 });
+    }
+
+    if (telitalalat || aranyTalalat) {
+      setUzenet(szoveg + "Telitalálat! Nyertél " + tiszta + " zsetont!");
+      setUzenetTipus("nyert");
+      setUnnepel(true);
+      setTimeout(() => setUnnepel(false), 3500);
+    } else if (tiszta > 0) {
       setUzenet(szoveg + "Nyertél " + tiszta + " zsetont!");
       setUzenetTipus("nyert");
     } else if (nyeremeny > 0) {
@@ -225,6 +315,9 @@ function Roulette() {
       setUzenetTipus("vesztett");
     }
 
+    // új aranyszám a következő körre
+    setAranyszam(sorsolas());
+
     // a tétek lekerülnek az asztalról, de megjegyezzük őket
     setElozoTetek(tetek);
     setTetek({});
@@ -233,6 +326,18 @@ function Roulette() {
     // az utolsó 10 szám
     setElozmenyek([szam, ...elozmenyek].slice(0, 10));
   }
+
+  // szóközzel is lehet pörgetni
+  useEffect(() => {
+    function billentyu(e: KeyboardEvent) {
+      if (e.code === "Space" && !e.repeat) {
+        e.preventDefault(); // ne görgessen le az oldal
+        porgetes();
+      }
+    }
+    window.addEventListener("keydown", billentyu);
+    return () => window.removeEventListener("keydown", billentyu);
+  });
 
   function ujrakezdes() {
     setEgyenleg(1000);
@@ -245,18 +350,21 @@ function Roulette() {
 
   // egy mező az asztalon (szám vagy külső fogadás)
   function mezo(kulcs: string, felirat: string, osztaly: string, hely: React.CSSProperties) {
-    const nyertes = kisorsolt !== null && !porog && kulcs === "s" + kisorsolt;
+    // pörgés után minden nyerő mező ki van emelve (szám, szín, tucat stb.)
+    const nyertes = kisorsolt !== null && !porog && nyertE(kulcs, kisorsolt);
     return (
       <div
         key={kulcs}
-        className={"mezo " + osztaly + (nyertes ? " nyertes" : "")}
+        className={"mezo " + osztaly + (nyertes ? " nyertes" : "") + (kulcs === "s" + aranyszam && !porog ? " arany" : "")}
         style={hely}
         onClick={() => tetRakas(kulcs)}
         onContextMenu={(e) => tetLevetel(kulcs, e)}
         title={felirat + " – " + kifizetesSzoveg(kulcs)}
       >
         {felirat}
-        {tetek[kulcs] && <span className="zseton-a-mezon">{tetek[kulcs]}</span>}
+        {tetek[kulcs] && (
+          <span className={"zseton-a-mezon zseton-" + zsetonSzin(tetek[kulcs])}>{tetek[kulcs]}</span>
+        )}
       </div>
     );
   }
@@ -288,8 +396,15 @@ function Roulette() {
           <h1>Grand Royale</h1>
           <span>Európai rulett</span>
         </div>
-        <div className="egyenleg">
-          Egyenleg <b>{szep(egyenleg)}</b>
+        <div className="fejlec-jobb">
+          <div className="egyenleg">
+            Egyenleg <b>{szep(egyenleg)}</b>
+            {plusz.id > 0 && (
+              <span key={plusz.id} className="plusz">
+                +{szep(plusz.ertek)}
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -303,15 +418,25 @@ function Roulette() {
               {kerekSzamok.map((szam, index) => (
                 <span
                   key={szam}
-                  className="kerek-szam"
-                  style={{ transform: "translate(-50%, -50%) rotate(" + index * szelet + "deg) translateY(-125px)" }}
+                  className={"kerek-szam" + (szam === aranyszam && !porog ? " arany" : "")}
+                  style={{ transform: "translate(-50%, -50%) rotate(" + index * szelet + "deg) translateY(-150px)" }}
                 >
                   {szam}
                 </span>
               ))}
+              {/* a kerék fa közepe a sárgaréz kereszttel (együtt forog a kerékkel) */}
+              <div className="agy">
+                <div className="kereszt"></div>
+                <div className="kereszt keresztbe"></div>
+              </div>
             </div>
 
-            <div className={"kozep " + kozepSzin}>{kisorsolt === null ? "" : kisorsolt}</div>
+            {/* a golyó: a külső elem forog, a belső elem viszi kintről befelé */}
+            <div className="golyo-palya" style={{ transform: "rotate(" + golyoSzog + "deg)" }}>
+              <div className={"golyo" + (golyoLent ? " lent" : "")}></div>
+            </div>
+
+            {kisorsolt !== null && <div className={"kozep " + kozepSzin}>{kisorsolt}</div>}
           </div>
 
           <p className={"uzenet " + uzenetTipus}>{elfogyott ? "Elfogyott a zsetonod." : uzenet}</p>
@@ -384,6 +509,10 @@ function Roulette() {
             </div>
           </div>
 
+          <p className="arany-info">
+            Aranyszám ebben a körben: <b>{aranyszam}</b> · ha ez jön ki, minden nyerő tét <b>duplán</b> fizet
+          </p>
+
           {/* gombok + pörgetés egy sorban, hogy ne kelljen görgetni */}
           <div className="vezerlok">
             <button onClick={visszavonas} disabled={porog || tortenet.length === 0}>
@@ -400,6 +529,7 @@ function Roulette() {
             </span>
             <button className="porgetes" onClick={porgetes} disabled={porog || asztalonLevo === 0}>
               {porog ? "Pörög..." : "Pörgetés"}
+              {!porog && <kbd>Szóköz</kbd>}
             </button>
           </div>
 
@@ -411,10 +541,28 @@ function Roulette() {
               <li>Piros / fekete, páros / páratlan, 1–18 / 19–36: 1:1</li>
               <li>Ha 0 jön ki, csak a 0-ra tett fogadás nyer.</li>
               <li>Nyeréskor a tétet is visszakapod.</li>
+              <li>Aranyszám: minden körben új. Ha kijön, minden nyerő tét nyereménye duplázódik.</li>
             </ul>
           </details>
         </div>
       </div>
+
+      {/* konfetti telitalálatnál */}
+      {unnepel && (
+        <div className="konfetti">
+          {konfettik.map((k, i) => (
+            <span
+              key={i}
+              style={{
+                left: k.bal + "%",
+                backgroundColor: k.szin,
+                animationDelay: k.kesleltetes + "s",
+                animationDuration: k.ido + "s",
+              }}
+            ></span>
+          ))}
+        </div>
+      )}
 
       {/* lábléc */}
       <footer className="lablec">
